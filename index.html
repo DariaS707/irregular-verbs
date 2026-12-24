@@ -136,7 +136,9 @@ let weak=new Set();
 try{weak=new Set(JSON.parse(localStorage.getItem('irv-weak')||'[]'));}catch(e){}
 const saveWeak=()=>{$('#wc').textContent=weak.size;try{localStorage.setItem('irv-weak',JSON.stringify([...weak]));}catch(e){}};
 
-let cheer='🎉', mode='cards', onlyWeak=false, S={};
+// The two faces of each pair take turns.
+const FACES={right:['🎉','👍'],wrong:['🤔','😢']};
+let mode='cards', onlyWeak=false, S={};
 const pool=()=>(onlyWeak&&weak.size)?V.filter(v=>weak.has(v[0])):V;
 
 const getF={base:v=>v[0],past:v=>v[1],pp:v=>v[2],ru:v=>v[3]};
@@ -258,10 +260,9 @@ function answer(given){
     });
   }
   $('#fb').innerHTML=`<strong class="${good?'good':'bad-t'}">${good?'Correct!':'Not quite.'}</strong> ${good?'':`Correct answer: <b>${q.answer}</b>. `}${v[0]} – ${v[1]} – ${v[2]} (${v[3]})`;
-  if(good){
-    cheer=cheer==='👍'?'🎉':'👍';
-    $('#app').insertAdjacentHTML('beforeend',`<div class="cheer" aria-hidden="true">${cheer}</div>`);
-  }
+  const faces=good?FACES.right:FACES.wrong;
+  faces.reverse();
+  $('#app').insertAdjacentHTML('beforeend',`<div class="cheer" aria-hidden="true">${faces[0]}</div>`);
   const nx=$('#next');
   nx.disabled=false;
   nx.textContent=(S.mode==='test'&&S.i===S.total-1)?'See results':'Next';
