@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Irregular verbs trainer</title>
+<meta name="claude:search" content="A study trainer for memorising 53 English irregular verbs with Russian translations. Flashcards show the Past Simple and Past Participle, typing and multiple-choice drills check recall, and a 20-question test gives a score and a list of mistakes. Missed verbs are remembered in the browser. Useful for school tests on irregular verbs.">
+<style>
+:root{--bg:#f6f4ef;--card:#fff;--ink:#1c1c1e;--muted:#66666b;--accent:#2f5d8a;--ok:#2e7d4f;--bad:#b3261e;--line:#e2dfd7;--line-strong:#bdb9ae;--font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-display:Georgia,"Times New Roman",serif;color-scheme:light}
+[hidden]{display:none!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body)}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+h1{font:600 24px/1.2 var(--font-display);margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.tab{font:inherit;font-size:14px;background:var(--card);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:6px 14px;cursor:pointer}
+.tab[aria-pressed="true"]{background:var(--accent);color:#fff}
+.filter{font-size:14px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+.meta{font-size:13px;color:var(--muted);margin-bottom:8px}
+.prompt{font:600 24px/1.3 var(--font-display);margin:4px 0 16px;text-wrap:balance}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.opt{font:inherit;font-size:17px;text-align:left;background:var(--card);color:var(--ink);border:1px solid var(--line-strong);border-radius:8px;padding:10px 12px;cursor:pointer}
+.opt:disabled{cursor:default}
+.opt.ok{border-color:var(--ok);background:#e8f5ec}
+.opt.bad{border-color:var(--bad);background:#fbe9e7}
+input#ans{font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:8px;width:100%;margin-bottom:10px;background:#fff;color:var(--ink)}
+.btn{font:inherit;background:var(--accent);color:#fff;border:1px solid var(--accent);border-radius:8px;padding:10px 16px;cursor:pointer}
+.btn.ghost{background:var(--card);color:var(--accent)}
+.btn:disabled{opacity:.4;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.fb{min-height:24px;margin-top:12px;font-size:15px}
+.good{color:var(--ok)}
+.bad-t{color:var(--bad)}
+.card{text-align:center;padding:24px 8px}
+.base{font:700 44px/1.1 var(--font-display)}
+.ru{font-size:20px;color:var(--muted);margin-top:8px}
+.forms{display:grid;grid-template-columns:auto 1fr;gap:8px 16px;max-width:320px;margin:24px auto 0;text-align:left;font-size:20px}
+.forms dt{color:var(--muted);font-size:14px;align-self:center}
+.forms dd{margin:0;font-weight:600}
+.mistakes li{margin:4px 0}
+button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #9ec1e6;outline-offset:2px}
+@media (max-width:420px){.opts{grid-template-columns:1fr}.base{font-size:36px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main>
+  <h1>Irregular verbs trainer</h1>
+  <p class="sub">53 verbs from your list, with Russian translations. Verbs you miss are saved in this browser.</p>
+
+  <div class="tabs" role="group" aria-label="Practice mode">
+    <button class="tab" data-mode="cards" aria-pressed="true">Flashcards</button>
+    <button class="tab" data-mode="type" aria-pressed="false">Type the forms</button>
+    <button class="tab" data-mode="choose" aria-pressed="false">Choose the answer</button>
+    <button class="tab" data-mode="test" aria-pressed="false">Test: 20 questions</button>
+  </div>
+
+  <label class="filter"><input type="checkbox" id="onlyw"> Only the verbs I missed (<span id="wc">0</span>)</label>
+
+  <section class="panel" id="app" aria-live="polite"></section>
+</main>
+
+<script>
+const V=[
+["be","was/were","been","быть"],
+["become","became","become","становиться"],
+["begin","began","begun","начинать"],
+["break","broke","broken","ломать"],
+["bring","brought","brought","приносить"],
+["build","built","built","строить"],
+["buy","bought","bought","покупать"],
+["can","could","—","мочь"],
+["catch","caught","caught","ловить"],
+["come","came","come","приходить"],
+["cost","cost","cost","стоить"],
+["do","did","done","делать"],
+["drink","drank","drunk","пить"],
+["drive","drove","driven","водить (машину)"],
+["eat","ate","eaten","есть"],
+["fall","fell","fallen","падать"],
+["feel","felt","felt","чувствовать"],
+["find","found","found","находить"],
+["fly","flew","flown","летать"],
+["forget","forgot","forgotten","забывать"],
+["get","got","got","получать"],
+["give","gave","given","давать"],
+["go","went","gone","идти"],
+["have","had","had","иметь"],
+["hear","heard","heard","слышать"],
+["know","knew","known","знать"],
+["leave","left","left","покидать, оставлять"],
+["lose","lost","lost","терять"],
+["make","made","made","делать, создавать"],
+["meet","met","met","встречать"],
+["pay","paid","paid","платить"],
+["put","put","put","класть"],
+["read","read","read","читать"],
+["run","ran","run","бегать"],
+["say","said","said","говорить"],
+["see","saw","seen","видеть"],
+["send","sent","sent","отправлять"],
+["sing","sang","sung","петь"],
+["sit","sat","sat","сидеть"],
+["sleep","slept","slept","спать"],
+["speak","spoke","spoken","говорить"],
+["spend","spent","spent","тратить"],
+["stand","stood","stood","стоять"],
+["swim","swam","swum","плавать"],
+["teach","taught","taught","учить (кого-то)"],
+["take","took","taken","брать"],
+["tell","told","told","рассказывать"],
+["think","thought","thought","думать"],
+["understand","understood","understood","понимать"],
+["wake","woke","woken","просыпаться"],
+["wear","wore","worn","носить (одежду)"],
+["win","won","won","побеждать"],
+["write","wrote","written","писать"]
+];
+
+const $=s=>document.querySelector(s);
+const norm=s=>s.trim().toLowerCase().replace(/\s+/g,' ');
+const ok=(a,c)=>[c,...c.split('/')].map(norm).includes(norm(a).replace(/\s*\/\s*/g,'/'));
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+const pick=(a,n)=>shuffle(a).slice(0,n);
+const LABEL={cards:'Flashcards',type:'Type the forms',choose:'Choose the answer',test:'Test: 20 questions'};
+
+let weak=new Set();
+try{weak=new Set(JSON.parse(localStorage.getItem('irv-weak')||'[]'));}catch(e){}
+const saveWeak=()=>{$('#wc').textContent=weak.size;try{localStorage.setItem('irv-weak',JSON.stringify([...weak]));}catch(e){}};
+
+let mode='cards', onlyWeak=false, S={};
+const pool=()=>(onlyWeak&&weak.size)?V.filter(v=>weak.has(v[0])):V;
+
+const getF={base:v=>v[0],past:v=>v[1],pp:v=>v[2],ru:v=>v[3]};
+const promptF={
+  base:v=>`Base form (infinitive) of "${v[1].split('/')[0]}"`,
+  past:v=>`Past Simple of "${v[0]}"`,
+  pp:v=>`Past Participle of "${v[0]}"`,
+  ru:v=>`What does "${v[0]}" mean?`
+};
+const fieldsFor=(v,kind)=>['base','past',...(v[2]!=='—'?['pp']:[]),...(kind==='choose'?['ru']:[])];
+
+function makeQ(v,kind,field){
+  const ans=getF[field](v);
+  const q={v,kind,field,answer:ans,prompt:promptF[field](v)};
+  if(kind==='choose'){
+    const others=[...new Set(V.filter(x=>x!==v).map(getF[field]).filter(x=>x!==ans&&x!=='—'))];
+    q.opts=shuffle([ans,...pick(others,3)]);
+  }
+  return q;
+}
+function genQ(kind){
+  const v=pick(pool(),1)[0];
+  return makeQ(v,kind,pick(fieldsFor(v,kind),1)[0]);
+}
+
+function setTab(m){
+  document.querySelectorAll('.tab').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===m)));
+}
+
+function start(m){
+  mode=m; setTab(m);
+  $('#wc').textContent=weak.size;
+  S={mode:m,i:0,done:0,right:0,wrong:[],locked:false};
+  if(m==='cards'){S.list=shuffle(pool());return cardsView();}
+  if(m==='test'){
+    S.queue=shuffle(pool()).slice(0,20).map(v=>{
+      const kind=Math.random()<.5?'type':'choose';
+      return makeQ(v,kind,pick(fieldsFor(v,kind),1)[0]);
+    });
+    S.total=S.queue.length;
+    S.q=S.queue[0];
+    return show();
+  }
+  S.kind=m; S.q=genQ(m); show();
+}
+
+function next(){
+  S.locked=false;
+  if(S.mode==='cards'){
+    S.i++;
+    if(S.i>=S.list.length){S.list=shuffle(pool());S.i=0;}
+    return cardsView();
+  }
+  if(S.mode==='test'){
+    S.i++;
+    if(S.i>=S.total) return results();
+    S.q=S.queue[S.i];
+    return show();
+  }
+  S.q=genQ(S.kind); show();
+}
+
+function cardsView(){
+  const v=S.list[S.i];
+  $('#app').innerHTML=`<div class="meta">${LABEL.cards} · card ${S.i+1} of ${S.list.length}</div>
+    <div class="card">
+      <div class="base">${v[0]}</div>
+      <div class="ru">${v[3]}</div>
+      <dl class="forms" id="forms" hidden>
+        <dt>Past Simple</dt><dd>${v[1]}</dd>
+        <dt>Past Participle</dt><dd>${v[2]}</dd>
+      </dl>
+    </div>
+    <div class="row" id="acts"><button class="btn" id="show">Show forms</button></div>`;
+  $('#show').onclick=()=>{
+    $('#forms').hidden=false;
+    $('#acts').innerHTML=`<button class="btn" id="got">I know it</button><button class="btn ghost" id="need">Practise again</button>`;
+    $('#got').onclick=()=>{weak.delete(v[0]);saveWeak();next();};
+    $('#need').onclick=()=>{weak.add(v[0]);saveWeak();next();};
+    $('#got').focus();
+  };
+}
+
+function show(){
+  const q=S.q;
+  const count=S.mode==='test'?`question ${S.i+1} of ${S.total}`:`score ${S.right} of ${S.done}`;
+  $('#app').innerHTML=`<div class="meta">${LABEL[S.mode]} · ${count}</div>
+    <h2 class="prompt">${q.prompt}</h2>
+    ${q.kind==='type'
+      ? `<form id="f" autocomplete="off"><input id="ans" aria-label="Your answer" autocapitalize="off" spellcheck="false"><button class="btn" type="submit">Check</button></form>`
+      : `<div class="opts">${q.opts.map(o=>`<button class="opt">${o}</button>`).join('')}</div>`}
+    <div class="fb" id="fb" aria-live="polite"></div>
+    <div class="row"><button class="btn" id="next" disabled>Next</button></div>`;
+  if(q.kind==='type'){
+    $('#f').onsubmit=e=>{e.preventDefault();if(S.locked)next();else answer($('#ans').value);};
+    $('#ans').focus();
+  }else{
+    document.querySelectorAll('.opt').forEach(b=>b.onclick=()=>answer(b.textContent));
+  }
+  $('#next').onclick=next;
+}
+
+function answer(given){
+  if(S.locked)return;
+  S.locked=true;
+  const q=S.q, v=q.v;
+  const good=q.kind==='type'?ok(given,q.answer):given===q.answer;
+  S.done++;
+  if(good){S.right++;weak.delete(v[0]);}
+  else{weak.add(v[0]);if(S.mode==='test')S.wrong.push(`${q.prompt}: ${q.answer}`);}
+  saveWeak();
+  if(q.kind==='type'){
+    $('#ans').disabled=true;
+  }else{
+    document.querySelectorAll('.opt').forEach(b=>{
+      b.disabled=true;
+      if(b.textContent===q.answer)b.classList.add('ok');
+      else if(b.textContent===given)b.classList.add('bad');
+    });
+  }
+  $('#fb').innerHTML=`<strong class="${good?'good':'bad-t'}">${good?'Correct!':'Not quite.'}</strong> ${good?'':`Correct answer: <b>${q.answer}</b>. `}${v[0]} – ${v[1]} – ${v[2]} (${v[3]})`;
+  const nx=$('#next');
+  nx.disabled=false;
+  nx.textContent=(S.mode==='test'&&S.i===S.total-1)?'See results':'Next';
+  nx.focus();
+}
+
+function results(){
+  const pct=Math.round(S.right/S.total*100);
+  $('#app').innerHTML=`<div class="meta">${LABEL.test} · finished</div>
+    <h2 class="prompt">${S.right} of ${S.total} correct (${pct}%)</h2>
+    ${S.wrong.length
+      ? `<p>Learn these again:</p><ul class="mistakes">${S.wrong.map(w=>`<li>${w}</li>`).join('')}</ul>`
+      : '<p>No mistakes. Great work!</p>'}
+    <div class="row"><button class="btn" id="again">Take another test</button></div>`;
+  $('#again').onclick=()=>start('test');
+}
+
+document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>start(b.dataset.mode));
+$('#onlyw').onchange=e=>{onlyWeak=e.target.checked;start(mode);};
+start('cards');
+</script>
+<script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
+</body>
+</html>
