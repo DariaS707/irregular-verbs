@@ -20,7 +20,7 @@ h1{font:600 24px/1.2 var(--font-display);margin:0 0 4px}
 .tab{font:inherit;font-size:14px;background:var(--card);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:6px 14px;cursor:pointer}
 .tab[aria-pressed="true"]{background:var(--accent);color:#fff}
 .filter{font-size:14px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px}
-.panel{background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:12px;padding:24px}
+.panel{position:relative;background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:12px;padding:24px}
 .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
 .prompt{font:600 24px/1.3 var(--font-display);margin:4px 0 16px;text-wrap:balance}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -33,6 +33,8 @@ input#ans{font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--l
 .btn.ghost{background:var(--card);color:var(--accent)}
 .btn:disabled{opacity:.4;cursor:default}
 .row{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}
+.cheer{position:absolute;right:20px;bottom:16px;font-size:60px;line-height:1;pointer-events:none;animation:cheer .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes cheer{0%{transform:scale(0) rotate(-35deg)}60%{transform:scale(1.35) rotate(12deg)}100%{transform:none}}
 .fb{min-height:24px;margin-top:12px;font-size:15px}
 .good{color:var(--ok)}
 .bad-t{color:var(--bad)}
@@ -45,7 +47,7 @@ input#ans{font:inherit;font-size:18px;padding:10px 12px;border:1px solid var(--l
 .mistakes li{margin:4px 0}
 button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #9ec1e6;outline-offset:2px}
 @media (max-width:420px){.opts{grid-template-columns:1fr}.base{font-size:36px}}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -134,7 +136,7 @@ let weak=new Set();
 try{weak=new Set(JSON.parse(localStorage.getItem('irv-weak')||'[]'));}catch(e){}
 const saveWeak=()=>{$('#wc').textContent=weak.size;try{localStorage.setItem('irv-weak',JSON.stringify([...weak]));}catch(e){}};
 
-let mode='cards', onlyWeak=false, S={};
+let cheer='🎉', mode='cards', onlyWeak=false, S={};
 const pool=()=>(onlyWeak&&weak.size)?V.filter(v=>weak.has(v[0])):V;
 
 const getF={base:v=>v[0],past:v=>v[1],pp:v=>v[2],ru:v=>v[3]};
@@ -256,6 +258,10 @@ function answer(given){
     });
   }
   $('#fb').innerHTML=`<strong class="${good?'good':'bad-t'}">${good?'Correct!':'Not quite.'}</strong> ${good?'':`Correct answer: <b>${q.answer}</b>. `}${v[0]} – ${v[1]} – ${v[2]} (${v[3]})`;
+  if(good){
+    cheer=cheer==='👍'?'🎉':'👍';
+    $('#app').insertAdjacentHTML('beforeend',`<div class="cheer" aria-hidden="true">${cheer}</div>`);
+  }
   const nx=$('#next');
   nx.disabled=false;
   nx.textContent=(S.mode==='test'&&S.i===S.total-1)?'See results':'Next';
