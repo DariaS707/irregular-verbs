@@ -8,18 +8,19 @@
 <meta property="og:description" content="53 verbs: flashcards, practice and a test">
 <meta name="claude:search" content="A study trainer for memorising 53 English irregular verbs with Russian translations. Flashcards show the Past Simple and Past Participle, typing and multiple-choice drills check recall, and a 20-question test gives a score and a list of mistakes. Missed verbs are remembered in the browser. Useful for school tests on irregular verbs.">
 <style>
-:root{--bg:#f6f4ef;--card:#fff;--ink:#1c1c1e;--muted:#66666b;--accent:#2f5d8a;--ok:#2e7d4f;--bad:#b3261e;--line:#e2dfd7;--line-strong:#bdb9ae;--font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-display:Georgia,"Times New Roman",serif;color-scheme:light}
+:root{--bg:#e4eef7;--card:#fff;--ink:#1c1c1e;--muted:#66666b;--accent:#2f5d8a;--ok:#2e7d4f;--bad:#b3261e;--line:#cfdce8;--line-strong:#bdb9ae;--font-body:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;--font-display:Georgia,"Times New Roman",serif;color-scheme:light}
 [hidden]{display:none!important}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 var(--font-body)}
-main{max-width:640px;margin:0 auto;padding:24px 16px 48px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+main{position:relative;max-width:640px;margin:0 auto;padding:24px 16px 48px}
 h1{font:600 24px/1.2 var(--font-display);margin:0 0 4px}
 .sub{color:var(--muted);margin:0 0 20px;font-size:14px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
 .tab{font:inherit;font-size:14px;background:var(--card);color:var(--accent);border:1px solid var(--accent);border-radius:999px;padding:6px 14px;cursor:pointer}
 .tab[aria-pressed="true"]{background:var(--accent);color:#fff}
 .filter{font-size:14px;color:var(--muted);margin-bottom:12px;display:flex;align-items:center;gap:6px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+.panel{background:rgba(255,255,255,.78);border:1px solid var(--line);border-radius:12px;padding:24px}
 .meta{font-size:13px;color:var(--muted);margin-bottom:8px}
 .prompt{font:600 24px/1.3 var(--font-display);margin:4px 0 16px;text-wrap:balance}
 .opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
@@ -48,6 +49,7 @@ button:focus-visible,input:focus-visible,label:focus-within{outline:3px solid #9
 </style>
 </head>
 <body>
+<canvas id="snow" aria-hidden="true"></canvas>
 <main>
   <h1>Irregular verbs</h1>
   <p class="sub">53 verbs from your list, with Russian translations. Verbs you miss are saved in this browser.</p>
@@ -274,6 +276,58 @@ function results(){
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>start(b.dataset.mode));
 $('#onlyw').onchange=e=>{onlyWeak=e.target.checked;start(mode);};
 start('cards');
+</script>
+<script>
+// Falling snow behind the tasks. Stands still when the device asks for reduced motion.
+(()=>{
+  const c=document.getElementById('snow'), x=c.getContext('2d');
+  const still=matchMedia('(prefers-reduced-motion: reduce)');
+  let w=0,h=0,flakes=[],last=0;
+  const flake=()=>{
+    const size=5+Math.random()*8;
+    return {x:Math.random()*w,y:Math.random()*h,size,speed:12+size*3,phase:Math.random()*6.28,turn:Math.random()*6.28,spin:(Math.random()-.5)*.8,alpha:.35+Math.random()*.4};
+  };
+  function resize(){
+    const d=Math.min(devicePixelRatio||1,2), ow=w, oh=h;
+    w=innerWidth; h=innerHeight;
+    c.width=w*d; c.height=h*d; x.setTransform(d,0,0,d,0,0);
+    const n=Math.min(70,Math.max(28,Math.round(w*h/14000)));
+    if(ow)flakes.forEach(f=>{f.x*=w/ow;f.y*=h/oh;});
+    while(flakes.length<n)flakes.push(flake());
+    flakes.length=n;
+    draw();
+  }
+  function draw(){
+    x.clearRect(0,0,w,h);
+    x.strokeStyle='#6fa3d0'; x.lineCap='round';
+    for(const f of flakes){
+      const s=f.size;
+      x.save();
+      x.globalAlpha=f.alpha; x.lineWidth=s/8;
+      x.translate(f.x+Math.sin(f.phase)*14,f.y); x.rotate(f.turn);
+      x.beginPath();
+      for(let i=0;i<6;i++){
+        x.moveTo(0,0);x.lineTo(0,-s);
+        x.moveTo(-s*.28,-s*.88);x.lineTo(0,-s*.6);x.lineTo(s*.28,-s*.88);
+        x.rotate(Math.PI/3);
+      }
+      x.stroke(); x.restore();
+    }
+  }
+  function step(t){
+    const dt=Math.min((t-last)/1000,.05); last=t;
+    if(!still.matches){
+      for(const f of flakes){
+        f.y+=f.speed*dt; f.phase+=dt*.8; f.turn+=f.spin*dt;
+        if(f.y>h+f.size){f.y=-f.size;f.x=Math.random()*w;}
+      }
+      draw();
+    }
+    requestAnimationFrame(step);
+  }
+  addEventListener('resize',resize);
+  resize(); requestAnimationFrame(step);
+})();
 </script>
 <script type="module">const h=self.claude?.hot,$=i=>document.getElementById(i),v=e=>/checkbox|radio/.test(e.type)?e.checked:e.value,was={},t={},L=new Promise(r=>addEventListener('DOMContentLoaded',r)).then(()=>document.querySelectorAll('input,textarea,select').forEach(e=>{if(/^[cr]|-o/.test(e.type)||!/[^a-z](file|select-m.*|pass(wd|words?|code|phrase|port)?|pwd|[a-z]*(secret|token)|(api|private)[\W_]*keys?|cc(n.*)?|(credit|debit)?card(n.*)?|cv[vc]|security[\W_]*(code|num.*)|ssn|iban|pin(code)?|t?otp|(account|routing)[\W_]*n(um(ber)?|o)|one-time)[^a-z]/i.test(['',e.type,e.id,e.name,e.autocomplete,e.ariaLabel,e.placeholder,e.labels?.[0]?.textContent,''].join().replace(/[A-Z]+/g,c=>' '+c)))was[e.id]=v(e)}));let n=0;for(const x of['keydown','pointerdown'])addEventListener(x,e=>e.isTrusted&&(n=0),true);addEventListener('input',e=>{t[e.target.id]=1;h?.snapshot(()=>({_:Object.keys(t).filter(i=>i in was&&$(i)).map(i=>[i,was[i],v($(i))]),n:n+1}))},true);h?.ready(async d=>{await L;if((n=d.n|0)<9)d._?.forEach(([i,a,b])=>{const e=$(i),c=e&&v(e);if(e&&was[i]===a&&c!==b)if(b===!!b)e.click();else if(e.value=b,e.value!==b)e.value=c;else for(const x of['input','change'])e.dispatchEvent(new Event(x,{bubbles:true}))})})</script>
 </body>
